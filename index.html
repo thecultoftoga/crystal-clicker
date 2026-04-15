@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crystal Clicker ✨</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pink: #ff69b4;
+    --pink-light: #ffb3d9;
+    --pink-dark: #c2185b;
+    --pink-glow: #ff1493;
+    --black: #0d0010;
+    --black2: #1a001f;
+    --black3: #2a0030;
+    --white: #fff0f8;
+    --purple: #9b59b6;
+    --gold: #ffd700;
+    --silver: #c0c0c0;
+    --bronze: #cd7f32;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(255,105,180,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(194,24,91,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 90%, rgba(155,89,182,0.08) 0%, transparent 50%);
+    pointer-events: none; z-index: 0;
+  }
+
+  .stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .star { position: absolute; border-radius: 50%; background: var(--pink-light); animation: twinkle var(--d, 3s) infinite ease-in-out; opacity: 0; }
+  @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(0.5); } 50% { opacity: 0.7; transform: scale(1); } }
+
+  .game-wrapper { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+
+  header { text-align: center; margin-bottom: 20px; }
+  header h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    background: linear-gradient(135deg, var(--pink-light), var(--pink), var(--pink-dark));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    filter: drop-shadow(0 0 20px rgba(255,105,180,0.5)); letter-spacing: 2px;
+  }
+  header p { font-size: 0.9rem; color: var(--pink-light); opacity: 0.7; margin-top: 4px; }
+
+  .game-layout { display: grid; grid-template-columns: 1fr auto 1fr; gap: 20px; width: 100%; max-width: 900px; align-items: start; }
+  @media (max-width: 700px) {
+    .game-layout { grid-template-columns: 1fr; }
+    .side-panel { order: 3; } .upgrades-panel { order: 4; }
+  }
+
+  .stats-panel { background: linear-gradient(145deg, var(--black2), var(--black3)); border: 1px solid rgba(255,105,180,0.2); border-radius: 20px; padding: 20px; backdrop-filter: blur(10px); }
+  .stats-panel h3 { font-family: 'Fredoka One', cursive; color: var(--pink); font-size: 1.1rem; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .stat-row { display: flex; flex-direction: column; gap: 10px; }
+  .stat-item { background: rgba(255,105,180,0.05); border: 1px solid rgba(255,105,180,0.1); border-radius: 12px; padding: 10px 14px; }
+  .stat-label { font-size: 0.7rem; color: var(--pink-light); opacity: 0.6; text-transform: uppercase; letter-spacing: 1px; }
+  .stat-value { font-family: 'Fredoka One', cursive; font-size: 1.4rem; color: var(--pink); filter: drop-shadow(0 0 8px rgba(255,105,180,0.5)); }
+
+  .level-badge { background: linear-gradient(135deg, var(--pink-dark), var(--purple)); border-radius: 12px; padding: 10px 14px; text-align: center; margin-top: 10px; border: 1px solid rgba(255,105,180,0.3); box-shadow: 0 0 20px rgba(255,20,147,0.2); }
+  .level-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 2px; opacity: 0.8; }
+  .level-name { font-family: 'Fredoka One', cursive; font-size: 1.1rem; margin: 2px 0; }
+
+  .xp-bar-container { margin-top: 10px; }
+  .xp-bar-label { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--pink-light); opacity: 0.6; margin-bottom: 4px; }
+  .xp-bar { height: 8px; background: rgba(255,105,180,0.1); border-radius: 999px; overflow: hidden; border: 1px solid rgba(255,105,180,0.2); }
+  .xp-fill { height: 100%; background: linear-gradient(90deg, var(--pink-dark), var(--pink), var(--pink-light)); border-radius: 999px; transition: width 0.4s ease; box-shadow: 0 0 8px var(--pink); }
+
+  .crystal-area { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .crystal-container { position: relative; width: 200px; height: 200px; display: flex; align-items: center; justify-content: center; }
+  .crystal-glow { position: absolute; inset: -20px; border-radius: 50%; background: radial-gradient(ellipse, rgba(255,105,180,0.15) 0%, transparent 70%); animation: pulseGlow 2s ease-in-out infinite; }
+  @keyframes pulseGlow { 0%, 100% { transform: scale(1); opacity: 0.6; } 50% { transform: scale(1.15); opacity: 1; } }
+
+  .crystal-btn { position: relative; width: 160px; height: 160px; background: none; border: none; cursor: pointer; outline: none; transition: transform 0.1s; filter: drop-shadow(0 0 20px rgba(255,105,180,0.6)); }
+  .crystal-btn:active { transform: scale(0.92); filter: drop-shadow(0 0 40px rgba(255,20,147,0.9)); }
+  .crystal-btn svg { width: 100%; height: 100%; animation: floatCrystal 3s ease-in-out infinite; }
+  @keyframes floatCrystal { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
+  .crystal-btn:hover svg { animation: none; transform: scale(1.05); }
+
+  .multiplier-badge { background: linear-gradient(135deg, #1a001f, #2a0030); border: 1px solid rgba(255,105,180,0.3); border-radius: 999px; padding: 6px 16px; font-family: 'Fredoka One', cursive; color: var(--pink-light); font-size: 0.9rem; box-shadow: 0 0 12px rgba(255,105,180,0.2); }
+  .multiplier-badge span { color: var(--pink); }
+  .click-hint { font-size: 0.75rem; color: var(--pink-light); opacity: 0.5; animation: blink 2s ease-in-out infinite; }
+  @keyframes blink { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.9; } }
+
+  .float-text { position: fixed; font-family: 'Fredoka One', cursive; color: var(--pink-light); font-size: 1.3rem; pointer-events: none; z-index: 9999; animation: floatUp 0.8s ease-out forwards; text-shadow: 0 0 10px var(--pink); }
+  @keyframes floatUp { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-70px) scale(1.3); } }
+
+  .upgrades-panel { background: linear-gradient(145deg, var(--black2), var(--black3)); border: 1px solid rgba(255,105,180,0.2); border-radius: 20px; padding: 20px; }
+  .upgrades-panel h3 { font-family: 'Fredoka One', cursive; color: var(--pink); font-size: 1.1rem; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .upgrade-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .upgrade-btn { background: linear-gradient(135deg, rgba(255,105,180,0.05), rgba(194,24,91,0.08)); border: 1px solid rgba(255,105,180,0.15); border-radius: 14px; padding: 12px 14px; cursor: pointer; transition: all 0.25s; text-align: left; color: var(--white); width: 100%; position: relative; overflow: hidden; }
+  .upgrade-btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,105,180,0.08), transparent); opacity: 0; transition: opacity 0.25s; }
+  .upgrade-btn:hover:not(:disabled)::before { opacity: 1; }
+  .upgrade-btn:hover:not(:disabled) { border-color: rgba(255,105,180,0.4); transform: translateX(4px); box-shadow: 0 0 16px rgba(255,105,180,0.15); }
+  .upgrade-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .upgrade-btn.purchased { border-color: rgba(255,105,180,0.5); background: linear-gradient(135deg, rgba(255,105,180,0.12), rgba(194,24,91,0.15)); opacity: 0.6; cursor: default; }
+  .upg-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; }
+  .upg-name { font-family: 'Fredoka One', cursive; font-size: 0.95rem; color: var(--pink-light); }
+  .upg-cost { font-family: 'Fredoka One', cursive; font-size: 0.85rem; color: var(--pink); }
+  .upg-desc { font-size: 0.7rem; color: var(--white); opacity: 0.5; }
+
+  .achievements-area { width: 100%; max-width: 900px; margin-top: 20px; }
+  .achievements-area h3 { font-family: 'Fredoka One', cursive; color: var(--pink); font-size: 1.1rem; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .achievement-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+
+  .achievement { background: linear-gradient(145deg, var(--black2), var(--black3)); border: 1px solid rgba(255,105,180,0.1); border-radius: 14px; padding: 12px; text-align: center; transition: all 0.3s; filter: grayscale(1); opacity: 0.4; }
+  .achievement.unlocked { filter: none; opacity: 1; border-color: rgba(255,105,180,0.4); box-shadow: 0 0 16px rgba(255,105,180,0.15); animation: achievementPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+  @keyframes achievementPop { 0% { transform: scale(0.8); } 60% { transform: scale(1.1); } 100% { transform: scale(1); } }
+  .ach-icon { font-size: 1.8rem; }
+  .ach-name { font-size: 0.65rem; font-family: 'Fredoka One', cursive; color: var(--pink-light); margin-top: 4px; }
+
+  .sparkle { position: fixed; pointer-events: none; z-index: 9999; font-size: 1.2rem; animation: sparkleAnim 0.6s ease-out forwards; }
+  @keyframes sparkleAnim { 0% { opacity: 1; transform: scale(0) rotate(0deg); } 50% { opacity: 1; transform: scale(1.2) rotate(180deg); } 100% { opacity: 0; transform: scale(0.5) rotate(360deg) translate(var(--tx), var(--ty)); } }
+
+  /* Achievement Popup */
+  .ach-popup-overlay { position: fixed; inset: 0; z-index: 99999; background: rgba(13,0,16,0.85); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+  .ach-popup-overlay.visible { opacity: 1; pointer-events: all; }
+  .ach-popup { background: linear-gradient(145deg, var(--black2), var(--black3)); border: 2px solid var(--pink); border-radius: 24px; padding: 36px 28px 28px; max-width: 340px; width: 90%; text-align: center; box-shadow: 0 0 60px rgba(255,20,147,0.35), 0 0 120px rgba(255,20,147,0.1); transform: scale(0.8); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative; }
+  .ach-popup-overlay.visible .ach-popup { transform: scale(1); }
+  .ach-popup-badge { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, var(--pink-dark), var(--purple)); border-radius: 999px; padding: 5px 20px; font-family: 'Fredoka One', cursive; font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase; border: 1px solid rgba(255,105,180,0.4); box-shadow: 0 0 16px rgba(255,20,147,0.3); white-space: nowrap; }
+  .ach-popup-img { width: 180px; height: 180px; object-fit: cover; border-radius: 16px; margin: 8px auto 14px; display: block; border: 2px solid rgba(255,105,180,0.3); box-shadow: 0 0 24px rgba(255,20,147,0.3); }
+  .ach-popup-img-placeholder { width: 180px; height: 180px; border-radius: 16px; margin: 8px auto 14px; display: flex; align-items: center; justify-content: center; background: rgba(255,105,180,0.08); border: 2px dashed rgba(255,105,180,0.3); font-size: 4rem; }
+  .ach-popup-icon { font-size: 2rem; margin-bottom: 4px; }
+  .ach-popup-title { font-family: 'Fredoka One', cursive; font-size: 1.5rem; color: var(--pink); margin-bottom: 4px; filter: drop-shadow(0 0 10px rgba(255,105,180,0.5)); }
+  .ach-popup-subtitle { font-size: 0.8rem; color: var(--white); opacity: 0.55; margin-bottom: 20px; }
+  .ach-popup-close { background: linear-gradient(135deg, var(--pink-dark), var(--purple)); border: none; border-radius: 999px; padding: 10px 32px; font-family: 'Fredoka One', cursive; font-size: 1rem; color: white; cursor: pointer; transition: all 0.2s; box-shadow: 0 0 16px rgba(255,20,147,0.3); }
+  .ach-popup-close:hover { transform: scale(1.06); box-shadow: 0 0 28px rgba(255,20,147,0.55); }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: linear-gradient(135deg, var(--pink-dark), var(--purple)); border: 1px solid rgba(255,105,180,0.4); border-radius: 999px; padding: 12px 24px; font-family: 'Fredoka One', cursive; font-size: 1rem; color: white; box-shadow: 0 8px 32px rgba(255,20,147,0.4); z-index: 9998; transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); white-space: nowrap; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ---- LEADERBOARD ---- */
+  .leaderboard-area { width: 100%; max-width: 900px; margin-top: 24px; margin-bottom: 40px; }
+  .leaderboard-area h3 { font-family: 'Fredoka One', cursive; color: var(--pink); font-size: 1.1rem; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .leaderboard-panel { background: linear-gradient(145deg, var(--black2), var(--black3)); border: 1px solid rgba(255,105,180,0.2); border-radius: 20px; padding: 20px; }
+
+  .leaderboard-save-row { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+  .lb-name-input { flex: 1; min-width: 160px; background: rgba(255,105,180,0.06); border: 1px solid rgba(255,105,180,0.25); border-radius: 12px; padding: 10px 14px; font-family: 'Nunito', sans-serif; font-size: 0.95rem; color: var(--white); outline: none; transition: border-color 0.2s; }
+  .lb-name-input::placeholder { color: rgba(255,179,217,0.4); }
+  .lb-name-input:focus { border-color: var(--pink); box-shadow: 0 0 10px rgba(255,105,180,0.2); }
+
+  .lb-save-btn { background: linear-gradient(135deg, var(--pink-dark), var(--purple)); border: none; border-radius: 12px; padding: 10px 20px; font-family: 'Fredoka One', cursive; font-size: 0.95rem; color: white; cursor: pointer; transition: all 0.2s; box-shadow: 0 0 14px rgba(255,20,147,0.25); white-space: nowrap; }
+  .lb-save-btn:hover { transform: translateY(-2px); box-shadow: 0 0 24px rgba(255,20,147,0.45); }
+  .lb-save-btn:active { transform: scale(0.97); }
+  .lb-save-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .lb-list { display: flex; flex-direction: column; gap: 8px; }
+  .lb-empty { text-align: center; padding: 24px; color: rgba(255,179,217,0.35); font-size: 0.9rem; border: 1px dashed rgba(255,105,180,0.15); border-radius: 14px; }
+
+  .lb-entry { display: flex; align-items: center; gap: 12px; background: rgba(255,105,180,0.04); border: 1px solid rgba(255,105,180,0.1); border-radius: 14px; padding: 11px 16px; transition: all 0.25s; animation: lbSlideIn 0.35s ease-out; }
+  @keyframes lbSlideIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+  .lb-entry:hover { border-color: rgba(255,105,180,0.25); background: rgba(255,105,180,0.07); }
+  .lb-entry.is-you { border-color: rgba(255,105,180,0.45); background: rgba(255,20,147,0.08); box-shadow: 0 0 14px rgba(255,20,147,0.12); }
+
+  .lb-rank { font-family: 'Fredoka One', cursive; font-size: 1.3rem; min-width: 36px; text-align: center; }
+  .lb-rank.gold   { color: var(--gold);   filter: drop-shadow(0 0 6px rgba(255,215,0,0.5)); }
+  .lb-rank.silver { color: var(--silver); filter: drop-shadow(0 0 6px rgba(192,192,192,0.4)); }
+  .lb-rank.bronze { color: var(--bronze); filter: drop-shadow(0 0 6px rgba(205,127,50,0.4)); }
+  .lb-rank.other  { color: rgba(255,179,217,0.5); font-size: 1rem; }
+
+  .lb-info { flex: 1; min-width: 0; }
+  .lb-name { font-family: 'Fredoka One', cursive; font-size: 1rem; color: var(--pink-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-meta { font-size: 0.68rem; color: rgba(255,179,217,0.45); margin-top: 1px; }
+  .lb-score { font-family: 'Fredoka One', cursive; font-size: 1.2rem; color: var(--pink); text-align: right; white-space: nowrap; filter: drop-shadow(0 0 6px rgba(255,105,180,0.4)); }
+
+  .lb-you-badge { font-size: 0.6rem; font-family: 'Fredoka One', cursive; background: var(--pink-dark); color: white; border-radius: 999px; padding: 2px 8px; text-transform: uppercase; letter-spacing: 1px; margin-left: 6px; vertical-align: middle; }
+
+  .lb-loading { text-align: center; padding: 20px; color: rgba(255,179,217,0.4); font-size: 0.85rem; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .lb-spinner { width: 14px; height: 14px; border: 2px solid rgba(255,105,180,0.3); border-top-color: var(--pink); border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .lb-refresh-row { display: flex; justify-content: flex-end; margin-top: 12px; }
+  .lb-refresh-btn { background: none; border: 1px solid rgba(255,105,180,0.2); border-radius: 999px; padding: 5px 14px; font-family: 'Nunito', sans-serif; font-size: 0.75rem; color: rgba(255,179,217,0.55); cursor: pointer; transition: all 0.2s; }
+  .lb-refresh-btn:hover { border-color: rgba(255,105,180,0.45); color: var(--pink-light); }
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<!-- Achievement Popup -->
+<div class="ach-popup-overlay" id="achPopupOverlay">
+  <div class="ach-popup">
+    <div class="ach-popup-badge">🏆 Achievement Unlocked!</div>
+    <div id="achPopupImgWrap"></div>
+    <div class="ach-popup-icon" id="achPopupIcon"></div>
+    <div class="ach-popup-title" id="achPopupTitle"></div>
+    <div class="ach-popup-subtitle" id="achPopupSubtitle"></div>
+    <button class="ach-popup-close" id="achPopupClose">Awesome! ✨</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="game-wrapper">
+  <header>
+    <h1>Crystal Clicker ✨</h1>
+    <p>Click the crystal and collect stars!</p>
+  </header>
+
+  <div class="game-layout">
+    <!-- Stats -->
+    <div class="stats-panel side-panel">
+      <h3>💎 Stats</h3>
+      <div class="stat-row">
+        <div class="stat-item">
+          <div class="stat-label">Stars</div>
+          <div class="stat-value" id="totalStars">0</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Total Clicks</div>
+          <div class="stat-value" id="totalClicks">0</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Per Click</div>
+          <div class="stat-value" id="perClick">1 ⭐</div>
+        </div>
+      </div>
+      <div class="level-badge">
+        <div class="level-label">Level <span id="levelNum">1</span></div>
+        <div class="level-name" id="levelName">🖱️ Newbie Clicker</div>
+      </div>
+      <div class="xp-bar-container">
+        <div class="xp-bar-label">
+          <span>XP</span>
+          <span id="xpText">0 / 100</span>
+        </div>
+        <div class="xp-bar"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- Crystal -->
+    <div class="crystal-area">
+      <div class="crystal-container">
+        <div class="crystal-glow"></div>
+        <button class="crystal-btn" id="crystalBtn" aria-label="Click the crystal">
+          <svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="cg1" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffb3d9"/>
+                <stop offset="40%" stop-color="#ff69b4"/>
+                <stop offset="100%" stop-color="#c2185b"/>
+              </linearGradient>
+              <linearGradient id="cg2" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffd6ec"/>
+                <stop offset="100%" stop-color="#ff69b4"/>
+              </linearGradient>
+              <linearGradient id="cg3" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#c2185b"/>
+                <stop offset="100%" stop-color="#880e4f"/>
+              </linearGradient>
+              <filter id="glow">
+                <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <g filter="url(#glow)">
+              <polygon points="80,15 130,55 115,135 80,150 45,135 30,55" fill="url(#cg1)" opacity="0.95"/>
+              <polygon points="80,15 30,55 45,135 80,90" fill="url(#cg2)" opacity="0.7"/>
+              <polygon points="80,15 130,55 115,135 80,90" fill="url(#cg3)" opacity="0.8"/>
+              <polygon points="80,15 30,55 80,50 130,55" fill="#ffd6ec" opacity="0.6"/>
+              <ellipse cx="65" cy="45" rx="12" ry="20" fill="white" opacity="0.25" transform="rotate(-20, 65, 45)"/>
+              <ellipse cx="72" cy="38" rx="4" ry="7" fill="white" opacity="0.5" transform="rotate(-20, 72, 38)"/>
+            </g>
+            <text x="20" y="50" font-size="12" fill="#ffb3d9" opacity="0.6">⭐</text>
+            <text x="120" y="80" font-size="10" fill="#ff69b4" opacity="0.5">✨</text>
+            <text x="15" y="110" font-size="8" fill="#ffd6ec" opacity="0.4">💫</text>
+          </svg>
+        </button>
+      </div>
+      <div class="multiplier-badge">×<span id="multiplierDisplay">1</span> multiplier</div>
+      <div class="click-hint">tap to collect stars ✨</div>
+    </div>
+
+    <!-- Upgrades -->
+    <div class="upgrades-panel">
+      <h3>🛍️ Upgrades</h3>
+      <div class="upgrade-list" id="upgradeList"></div>
+    </div>
+  </div>
+
+  <!-- Achievements -->
+  <div class="achievements-area">
+    <h3>🏆 Achievements</h3>
+    <div class="achievement-grid" id="achievementGrid"></div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="leaderboard-area">
+    <h3>🌟 Leaderboard</h3>
+    <div class="leaderboard-panel">
+      <div class="leaderboard-save-row">
+        <input class="lb-name-input" id="lbNameInput" type="text" maxlength="20" placeholder="Your name..." autocomplete="off"/>
+        <button class="lb-save-btn" id="lbSaveBtn">💾 Save Score</button>
+      </div>
+      <div class="lb-list" id="lbList">
+        <div class="lb-loading"><div class="lb-spinner"></div> Loading leaderboard...</div>
+      </div>
+      <div class="lb-refresh-row">
+        <button class="lb-refresh-btn" id="lbRefreshBtn">↻ Refresh</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, doc, setDoc, getDocs, orderBy, query, limit } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// ============================================================
+//  FIREBASE CONFIG
+// ============================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyDmMKARLknt9LYn37-zl0yMvJbQ4voGK_c",
+  authDomain: "click-game-toga.firebaseapp.com",
+  projectId: "click-game-toga",
+  storageBucket: "click-game-toga.firebasestorage.app",
+  messagingSenderId: "467498280067",
+  appId: "1:467498280067:web:5be20506bc7855c8e527b6",
+  measurementId: "G-XQ534RXP4P"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getFirestore(app);
+
+// ============================================================
+//  ACHIEVEMENT IMAGES — troque IMAGE_URL_X pelas suas imagens
+// ============================================================
+const ACHIEVEMENT_IMAGES = [
+  'IMAGE_URL_1','IMAGE_URL_2','IMAGE_URL_3',
+  'IMAGE_URL_4','IMAGE_URL_5','IMAGE_URL_6',
+  'IMAGE_URL_7','IMAGE_URL_8','IMAGE_URL_9',
+];
+const CLICK_SOUND_URL = 'https://www.myinstants.com/media/sounds/pop-sfx.mp3';
+
+// ---- Audio ----
+let clickAudio = null;
+function initAudio() { clickAudio = new Audio(CLICK_SOUND_URL); clickAudio.volume = 0.5; clickAudio.load(); }
+function playClickSound() { if (!clickAudio) return; const s = clickAudio.cloneNode(); s.volume = 0.5; s.play().catch(() => {}); }
+
+// ---- Game State ----
+const state = { stars: 0, totalStars: 0, clicks: 0, starsPerClick: 1, multiplier: 1, level: 1, xp: 0 };
+
+const levels = [
+  { name: '🖱️ Newbie Clicker',         xpNeeded: 100  },
+  { name: '💗 Draft-Tier Baka',         xpNeeded: 300  },
+  { name: '📉 Useless Traffic',         xpNeeded: 700  },
+  { name: '🤖 24/7 Engagement Baka',    xpNeeded: 1500 },
+  { name: '💸 Advanced FinBaka',        xpNeeded: 3000 },
+  { name: '👑 Ultimate Clicker',        xpNeeded: 6000 },
+  { name: "☣️ Mommy's Owned Clicker",  xpNeeded: Infinity },
+];
+
+const upgrades = [
+  { id: 'multi2',  name: '💕 Double Rate',       desc: 'Doubles stars per click',  cost: 50,   effect: () => { state.starsPerClick *= 2;  }, purchased: false },
+  { id: 'boost5',  name: '⚡ Click-Farmer',       desc: '+5 stars per click',       cost: 150,  effect: () => { state.starsPerClick += 5;  }, purchased: false },
+  { id: 'multi3',  name: '🌸 Engagement Trash',  desc: '3× multiplier',            cost: 200,  effect: () => { state.multiplier *= 3;     }, purchased: false },
+  { id: 'multi5',  name: '🌙 Low-Tier Traffic',  desc: '5× total multiplier',      cost: 800,  effect: () => { state.multiplier *= 5;     }, purchased: false },
+  { id: 'boost20', name: '🤖 Human Bot Baka',     desc: '+20 stars per click',      cost: 1000, effect: () => { state.starsPerClick += 20; }, purchased: false },
+  { id: 'mega',    name: "👑 Algorithm's B*tch",  desc: '10× MEGA multiplier',      cost: 5000, effect: () => { state.multiplier *= 10;   }, purchased: false },
+];
+
+const achievements = [
+  { id: 'first', icon: '🌸', name: 'First Click',      condition: () => state.clicks >= 1      },
+  { id: 'c10',   icon: '💕', name: '10 Clicks',         condition: () => state.clicks >= 10     },
+  { id: 'c100',  icon: '✨', name: '100 Clicks',        condition: () => state.clicks >= 100    },
+  { id: 's100',  icon: '⭐', name: '100 Stars',         condition: () => state.totalStars >= 100   },
+  { id: 's1k',   icon: '💫', name: '1,000 Stars',       condition: () => state.totalStars >= 1000  },
+  { id: 's10k',  icon: '🌟', name: '10k Stars',         condition: () => state.totalStars >= 10000 },
+  { id: 'upg1',  icon: '🛍️', name: 'First Upgrade',    condition: () => upgrades.some(u => u.purchased) },
+  { id: 'lv3',   icon: '🤖', name: 'Level 3',           condition: () => state.level >= 3       },
+  { id: 'lv6',   icon: '👑', name: 'Ultimate Clicker',  condition: () => state.level >= 6       },
+];
+
+const unlockedAchievements = new Set();
+
+function formatNum(n) {
+  if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+  if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+  return Math.floor(n).toString();
+}
+
+function updateUI() {
+  document.getElementById('totalStars').textContent   = formatNum(state.stars);
+  document.getElementById('totalClicks').textContent  = formatNum(state.clicks);
+  document.getElementById('perClick').textContent     = formatNum(state.starsPerClick * state.multiplier) + ' ⭐';
+  document.getElementById('multiplierDisplay').textContent = state.multiplier;
+
+  const lvData   = levels[Math.min(state.level - 1, levels.length - 1)];
+  const nextData  = levels[Math.min(state.level,     levels.length - 1)];
+  const xpNeeded  = nextData.xpNeeded === Infinity ? lvData.xpNeeded : nextData.xpNeeded;
+  const xpPct     = nextData.xpNeeded === Infinity ? 100 : Math.min((state.xp / xpNeeded) * 100, 100);
+
+  document.getElementById('levelNum').textContent  = state.level;
+  document.getElementById('levelName').textContent = lvData.name;
+  document.getElementById('xpText').textContent    = `${formatNum(state.xp)} / ${formatNum(xpNeeded)}`;
+  document.getElementById('xpFill').style.width    = xpPct + '%';
+
+  upgrades.forEach(upg => {
+    const btn = document.getElementById('upg-' + upg.id);
+    if (!btn || upg.purchased) return;
+    btn.disabled = state.stars < upg.cost;
+    btn.querySelector('.upg-cost').textContent = formatNum(upg.cost) + ' ⭐';
+  });
+}
+
+function buildUpgrades() {
+  const list = document.getElementById('upgradeList');
+  list.innerHTML = '';
+  upgrades.forEach(upg => {
+    const btn = document.createElement('button');
+    btn.className = 'upgrade-btn' + (upg.purchased ? ' purchased' : '');
+    btn.id = 'upg-' + upg.id;
+    btn.disabled = upg.purchased || state.stars < upg.cost;
+    btn.innerHTML = `<div class="upg-top"><span class="upg-name">${upg.name}</span><span class="upg-cost">${upg.purchased ? '✓' : formatNum(upg.cost) + ' ⭐'}</span></div><div class="upg-desc">${upg.desc}</div>`;
+    if (!upg.purchased) btn.addEventListener('click', () => buyUpgrade(upg));
+    list.appendChild(btn);
+  });
+}
+
+function buildAchievements() {
+  const grid = document.getElementById('achievementGrid');
+  grid.innerHTML = '';
+  achievements.forEach(ach => {
+    const div = document.createElement('div');
+    div.className = 'achievement' + (unlockedAchievements.has(ach.id) ? ' unlocked' : '');
+    div.id = 'ach-' + ach.id;
+    div.innerHTML = `<div class="ach-icon">${ach.icon}</div><div class="ach-name">${ach.name}</div>`;
+    grid.appendChild(div);
+  });
+}
+
+function checkLevel() {
+  let i = state.level - 1;
+  while (i < levels.length - 1 && state.xp >= levels[i].xpNeeded) {
+    state.level++; i++;
+    showToast('🎉 Level Up! ' + levels[i].name);
+  }
+}
+
+function buyUpgrade(upg) {
+  if (state.stars < upg.cost || upg.purchased) return;
+  state.stars -= upg.cost;
+  upg.purchased = true;
+  upg.effect();
+  buildUpgrades();
+  updateUI();
+  checkAchievements();
+}
+
+let popupQueue = [], popupOpen = false;
+function showAchievementPopup(ach, imgUrl) {
+  popupQueue.push({ ach, imgUrl });
+  if (!popupOpen) processPopupQueue();
+}
+function processPopupQueue() {
+  if (popupQueue.length === 0) { popupOpen = false; return; }
+  popupOpen = true;
+  const { ach, imgUrl } = popupQueue.shift();
+  document.getElementById('achPopupIcon').textContent     = ach.icon;
+  document.getElementById('achPopupTitle').textContent    = ach.name;
+  document.getElementById('achPopupSubtitle').textContent = 'Achievement unlocked!';
+  const wrap = document.getElementById('achPopupImgWrap');
+  wrap.innerHTML = '';
+  if (!imgUrl || imgUrl.startsWith('IMAGE_URL_')) {
+    const ph = document.createElement('div');
+    ph.className = 'ach-popup-img-placeholder';
+    ph.textContent = ach.icon;
+    wrap.appendChild(ph);
+  } else {
+    const img = document.createElement('img');
+    img.className = 'ach-popup-img'; img.src = imgUrl; img.alt = ach.name;
+    wrap.appendChild(img);
+  }
+  document.getElementById('achPopupOverlay').classList.add('visible');
+}
+
+document.getElementById('achPopupClose').addEventListener('click', () => {
+  document.getElementById('achPopupOverlay').classList.remove('visible');
+  setTimeout(processPopupQueue, 350);
+});
+document.getElementById('achPopupOverlay').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) document.getElementById('achPopupClose').click();
+});
+
+function checkAchievements() {
+  achievements.forEach((ach, idx) => {
+    if (!unlockedAchievements.has(ach.id) && ach.condition()) {
+      unlockedAchievements.add(ach.id);
+      const el = document.getElementById('ach-' + ach.id);
+      if (el) el.classList.add('unlocked');
+      showAchievementPopup(ach, ACHIEVEMENT_IMAGES[idx]);
+    }
+  });
+}
+
+let toastTimeout;
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+function spawnFloatText(x, y, val) {
+  const el = document.createElement('div');
+  el.className = 'float-text';
+  el.textContent = '+' + formatNum(val) + ' ⭐';
+  el.style.left = (x - 30) + 'px'; el.style.top = (y - 20) + 'px';
+  document.body.appendChild(el);
+  el.addEventListener('animationend', () => el.remove());
+}
+
+function spawnSparkles(x, y) {
+  const emojis = ['✨','⭐','💕','🌸','💫','🌟'];
+  for (let i = 0; i < 5; i++) {
+    const el = document.createElement('div');
+    el.className = 'sparkle';
+    const angle = (i / 5) * Math.PI * 2, dist = 40 + Math.random() * 40;
+    el.style.setProperty('--tx', Math.cos(angle) * dist + 'px');
+    el.style.setProperty('--ty', Math.sin(angle) * dist + 'px');
+    el.style.left = (x + Math.cos(angle) * 10) + 'px';
+    el.style.top  = (y + Math.sin(angle) * 10) + 'px';
+    el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    el.style.animationDelay = (i * 0.05) + 's';
+    document.body.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+  }
+}
+
+document.getElementById('crystalBtn').addEventListener('click', (e) => {
+  if (!clickAudio) initAudio();
+  playClickSound();
+  const earned = state.starsPerClick * state.multiplier;
+  state.stars += earned; state.totalStars += earned; state.clicks++;
+  state.xp += Math.ceil(earned * 0.1);
+  checkLevel(); checkAchievements(); updateUI();
+  const rect = e.currentTarget.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+  spawnFloatText(cx, cy, earned); spawnSparkles(cx, cy);
+});
+
+function initStars() {
+  const container = document.getElementById('stars');
+  for (let i = 0; i < 60; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    const size = Math.random() * 3 + 1;
+    star.style.width  = size + 'px'; star.style.height = size + 'px';
+    star.style.left   = Math.random() * 100 + '%'; star.style.top = Math.random() * 100 + '%';
+    star.style.setProperty('--d', (2 + Math.random() * 4) + 's');
+    star.style.animationDelay = Math.random() * 4 + 's';
+    container.appendChild(star);
+  }
+}
+
+// ============================================================
+//  LEADERBOARD — Firebase Firestore
+// ============================================================
+let currentPlayerName = '';
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function lbFormatDate(ts) {
+  return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+function rankClass(i) { return ['gold','silver','bronze'][i] ?? 'other'; }
+function rankLabel(i) { return ['🥇','🥈','🥉'][i] ?? '#' + (i + 1); }
+
+async function loadLeaderboard() {
+  const list = document.getElementById('lbList');
+  list.innerHTML = '<div class="lb-loading"><div class="lb-spinner"></div> Loading...</div>';
+  try {
+    const q = query(collection(db, 'leaderboard'), orderBy('score', 'desc'), limit(20));
+    const snap = await getDocs(q);
+    const entries = snap.docs.map(d => d.data());
+    renderLeaderboard(entries);
+  } catch (err) {
+    list.innerHTML = '<div class="lb-empty">⚠️ Could not load leaderboard</div>';
+    console.error(err);
+  }
+}
+
+function renderLeaderboard(entries) {
+  const list = document.getElementById('lbList');
+  list.innerHTML = '';
+  if (!entries.length) {
+    list.innerHTML = '<div class="lb-empty">No scores yet — be the first! 🌟</div>';
+    return;
+  }
+  entries.forEach((entry, i) => {
+    const isYou = currentPlayerName && entry.name.toLowerCase() === currentPlayerName.toLowerCase();
+    const div = document.createElement('div');
+    div.className = 'lb-entry' + (isYou ? ' is-you' : '');
+    div.innerHTML = `
+      <div class="lb-rank ${rankClass(i)}">${rankLabel(i)}</div>
+      <div class="lb-info">
+        <div class="lb-name">${escapeHtml(entry.name)}${isYou ? '<span class="lb-you-badge">you</span>' : ''}</div>
+        <div class="lb-meta">${lbFormatDate(entry.ts)} · lv${entry.level}</div>
+      </div>
+      <div class="lb-score">${formatNum(entry.score)} ⭐</div>`;
+    list.appendChild(div);
+  });
+}
+
+async function saveScore() {
+  const nameInput = document.getElementById('lbNameInput');
+  const name = nameInput.value.trim();
+  if (!name) { nameInput.focus(); showToast('✏️ Enter your name first!'); return; }
+  if (state.totalStars === 0) { showToast('💫 Click a few times first!'); return; }
+
+  currentPlayerName = name;
+  const btn = document.getElementById('lbSaveBtn');
+  btn.disabled = true; btn.textContent = 'Saving...';
+
+  try {
+    // Use name (lowercased) as document ID so each player has one entry
+    const docId = name.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+    await setDoc(doc(db, 'leaderboard', docId), {
+      name,
+      score: state.totalStars,
+      level: state.level,
+      ts: Date.now(),
+    });
+    showToast('🌟 Score saved!');
+    await loadLeaderboard();
+  } catch (err) {
+    showToast('❌ Could not save score');
+    console.error(err);
+  } finally {
+    btn.disabled = false; btn.textContent = '💾 Save Score';
+  }
+}
+
+document.getElementById('lbSaveBtn').addEventListener('click', saveScore);
+document.getElementById('lbRefreshBtn').addEventListener('click', loadLeaderboard);
+document.getElementById('lbNameInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') saveScore(); });
+
+// ---- Init ----
+initStars();
+buildUpgrades();
+buildAchievements();
+updateUI();
+loadLeaderboard();
+</script>
+</body>
+</html>
